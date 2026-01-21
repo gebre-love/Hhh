@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Addis Bingo Elite</title>
+    <style>
+        :root { --primary: #2d3436; --accent: #d63031; --bingo-gold: #fdcb6e; --win-green: #00b894; --glass: rgba(255, 255, 255, 0.95); }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: #636e72; margin: 0; display: flex; justify-content: center; color: var(--primary); }
+        .app-container { width: 100%; max-width: 900px; background: #dfe6e9; min-height: 100vh; position: relative; box-shadow: 0 0 50px rgba(0,0,0,0.3); }
+
+        /* Overlays & Modals */
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .modal { background: white; border-radius: 20px; padding: 30px; width: 100%; max-width: 500px; text-align: center; }
+        .cartela-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-height: 300px; overflow-y: auto; padding: 15px; background: #f1f2f6; border-radius: 10px; }
+        .cart-btn { padding: 12px; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; background: white; font-weight: bold; }
+        .cart-btn:hover { background: var(--bingo-gold); }
+
+        /* Main Interface */
+        .header { background: var(--primary); color: white; padding: 20px; text-align: center; font-size: 28px; font-weight: 900; letter-spacing: 10px; border-bottom: 5px solid var(--bingo-gold); }
+        
+        .main-layout { display: grid; grid-template-columns: 1fr 350px; gap: 20px; padding: 20px; }
+        
+        /* Left Side: Full Board */
+        .board-container { background: var(--glass); padding: 15px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .board-title { text-align: center; font-weight: bold; margin-bottom: 10px; color: var(--accent); }
+        .full-board { display: grid; grid-template-columns: 30px repeat(15, 1fr); gap: 4px; }
+        .board-label { font-weight: 900; color: var(--primary); display: flex; align-items: center; justify-content: center; background: #fab1a0; border-radius: 3px; font-size: 14px; }
+        .b-cell { aspect-ratio: 1; background: white; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #b2bec3; border: 1px solid #eee; }
+        .b-cell.called { background: var(--accent); color: white; border-color: var(--accent); font-weight: bold; animation: pop 0.3s; }
+
+        /* Right Side: Game Controls */
+        .game-controls { display: flex; flex-direction: column; gap: 20px; }
+        .caller-box { background: var(--primary); color: white; border-radius: 20px; padding: 20px; text-align: center; border: 4px solid var(--bingo-gold); }
+        .caller-ball { width: 100px; height: 100px; background: white; border-radius: 50%; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; margin: 10px 0; box-shadow: inset 0 0 20px rgba(0,0,0,0.2); }
+        .ball-let { color: var(--accent); font-size: 18px; font-weight: 900; }
+        .ball-num { color: var(--primary); font-size: 45px; font-weight: 900; }
+
+        /* Card Style */
+        .bingo-card { background: white; padding: 10px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); border: 2px solid #ccc; }
+        .card-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        .h-cell { text-align: center; font-weight: 900; font-size: 20px; padding: 5px 0; color: var(--accent); }
+        .cell { aspect-ratio: 1; background: #f1f2f6; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; cursor: pointer; border-bottom: 3px solid #dfe6e9; }
+        .cell.marked { background: var(--win-green) !important; color: white !important; border: none; }
+        .cell.star { background: #ffeaa7; color: var(--accent); font-size: 28px; }
+
+        .bingo-btn { width: 100%; background: linear-gradient(to bottom, #d63031, #b71c1c); color: white; border: none; padding: 20px; border-radius: 50px; font-size: 30px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 0 #841515; transition: 0.1s; letter-spacing: 5px; }
+        .bingo-btn:active { transform: translateY(5px); box-shadow: 0 5px 0 #841515; }
+
+        @keyframes pop { 0% { transform: scale(0.5); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="bet-overlay" class="overlay">
+        <div class="modal">
+            <h1>ADDIS BINGO</h1>
+            <p>የመጫወቻ መጠን ይምረጡ</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <button class="cart-btn" onclick="setBet(10)" style="padding:20px">10 ETB</button>
+                <button class="cart-btn" onclick="setBet(20)" style="padding:20px">20 ETB</button>
+                <button class="cart-btn" onclick="setBet(30)" style="padding:20px">30 ETB</button>
+                <button class="cart-btn" onclick="setBet(50)" style="padding:20px">50 ETB</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cart-overlay" class="overlay" style="display:none;">
+        <div class="modal">
+            <h3>ካርቴላዎን ይምረጡ</h3>
+            <div class="cartela-picker" id="cart-list"></div>
+        </div>
+    </div>
+
+    <div class="header">BINGO</div>
+
+    <div class="main-layout">
+        <div class="board-container">
+            <div class="board-title">የተጠሩ ቁጥሮች ሰሌዳ</div>
+            <div class="full-board" id="full-board"></div>
+        </div>
+
+        <div class="game-controls">
+            <div class="caller-box">
+                <div class="caller-ball">
+                    <span class="ball-let" id="cur-let">-</span>
+                    <span class="ball-num" id="cur-num">-</span>
+                </div>
+                <div style="font-size:12px; opacity:0.8;">ቀጣይ ቁጥር በ 3 ሰከንድ</div>
+            </div>
+
+            <div class="bingo-card">
+                <div class="card-grid">
+                    <div class="h-cell">B</div><div class="h-cell">I</div><div class="h-cell">N</div><div class="h-cell">G</div><div class="h-cell">O</div>
+                </div>
+                <div class="card-grid" id="my-card"></div>
+            </div>
+
+            <button class="bingo-btn" onclick="handleBingoClaim()">BINGO</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let stake = 0, cartId = 0, drawn = [], lastDrawn = null, loop, myNums = [];
+
+    // Initialize Full Board
+    const board = document.getElementById('full-board');
+    const letters = ['B','I','N','G','O'];
+    letters.forEach((l, i) => {
+        let label = document.createElement('div');
+        label.className = 'board-label'; label.innerText = l;
+        board.appendChild(label);
+        for(let n=1; n<=15; n++) {
+            let num = (i*15) + n;
+            let cell = document.createElement('div');
+            cell.className = 'b-cell'; cell.id = 'b-' + num; cell.innerText = num;
+            board.appendChild(cell);
+        }
+    });
+
+    function setBet(amt) {
+        stake = amt;
+        document.getElementById('bet-overlay').style.display = 'none';
+        document.getElementById('cart-overlay').style.display = 'flex';
+        const list = document.getElementById('cart-list');
+        for(let i=1; i<=50; i++) {
+            let b = document.createElement('button');
+            b.className = 'cart-btn'; b.innerText = "#"+i;
+            b.onclick = () => start(i);
+            list.appendChild(b);
+        }
+    }
+
+    function start(id) {
+        cartId = id;
+        document.getElementById('cart-overlay').style.display = 'none';
+        generateCard();
+        loop = setInterval(drawBall, 3000);
+    }
+
+    function generateCard() {
+        const grid = document.getElementById('my-card');
+        grid.innerHTML = '';
+        const getCol = (min, max) => {
+            let c = []; while(c.length<5){ let r=Math.floor(Math.random()*(max-min+1))+min; if(!c.includes(r)) c.push(r); }
+            return c;
+        };
+        let cols = [getCol(1,15), getCol(16,30), getCol(31,45), getCol(46,60), getCol(61,75)];
+        
+        for(let r=0; r<5; r++){
+            for(let c=0; c<5; c++){
+                let val = cols[c][r];
+                let cell = document.createElement('div');
+                cell.className = 'cell';
+                if(r===2 && c===2) {
+                    cell.innerText = '★'; cell.classList.add('star', 'marked');
+                } else {
+                    cell.innerText = val;
+                    cell.id = 'c-' + val;
+                    cell.onclick = () => { if(drawn.includes(val)) cell.classList.toggle('marked'); };
+                    myNums.push({val, idx: r*5+c});
+                }
+                grid.appendChild(cell);
+            }
+        }
+    }
+
+    function drawBall() {
+        if(drawn.length >= 75) return clearInterval(loop);
+        let n; do { n = Math.floor(Math.random()*75)+1; } while(drawn.includes(n));
+        
+        drawn.push(n);
+        lastDrawn = n; // ሰዓቱ እንዲጠበቅ (ለቢንጎ ቫሊዴሽን)
+        
+        let l = n<=15?'B':n<=30?'I':n<=45?'N':n<=60?'G':'O';
+        document.getElementById('cur-let').innerText = l;
+        document.getElementById('cur-num').innerText = n;
+        document.getElementById('b-'+n).classList.add('called');
+    }
+
+    function handleBingoClaim() {
+        // ህግ፡ ቢንጎ የሚባለው የመጨረሻው ቁጥር እንደወጣ ብቻ ነው። 
+        // ሌላ ቁጥር ከተጠራ የድሮው ቢንጎ አይሰራም።
+        let currentBallOnCard = myNums.find(x => x.val === lastDrawn);
+        
+        // ቼክ ማድረግ (አሸናፊነት ቅጦች)
+        const cells = document.querySelectorAll('.cell');
+        const isM = (i) => cells[i].classList.contains('marked');
+
+        let rowW = [0,1,2,3,4].some(r => [0,1,2,3,4].every(c => isM(r*5+c)));
+        let colW = [0,1,2,3,4].some(c => [0,1,2,3,4].every(r => isM(r*5+c)));
+        let d1 = [0,6,12,18,24].every(i => isM(i));
+        let d2 = [4,8,12,16,20].every(i => isM(i));
+        let crn = [0,4,20,24].every(i => isM(i));
+
+        if(rowW || colW || d1 || d2 || crn) {
+            // የቢንጎ ቫሊዴሽን፡ የመጨረሻው የተጠራው ቁጥር በካርቴላው ላይ መኖሩን እና መመታቱን ማረጋገጥ
+            if(currentBallOnCard && document.getElementById('c-'+lastDrawn).classList.contains('marked')) {
+                clearInterval(loop);
+                alert("BINGO! 🎉 እንኳን ደስ አለዎት! ያሸነፉት በካርቴላ #" + cartId + " ነው።");
+                location.reload();
+            } else {
+                alert("ቢንጎ አይሰራም! የመጨረሻው የተጠራው ቁጥር (" + lastDrawn + ") በእርሶ ካርቴላ ላይ አልተመታም።");
+            }
+        } else {
+            alert("ገና ነዎት! ምንም አይነት የቢንጎ ቅርጽ አልሰሩም።");
+        }
+    }
+</script>
+</body>
+</html>
